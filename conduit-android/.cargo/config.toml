@@ -1,0 +1,4 @@
+[build]
+rustc-wrapper = "sccache"
+rustflags = ["-Z", "threads=16"]
+target = "aarch64-linux-android"

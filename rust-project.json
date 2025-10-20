@@ -1,0 +1,11 @@
+{
+    "crates": [
+        {
+            "root_module": "conduit-android/src/lib.rs",
+            "edition": "2021",
+            "deps": [],
+            "cfg": ["target_arch=\"aarch64\"", "target_os=\"android\""],
+            "target": "aarch64-linux-android"
+        }
+    ]
+}
