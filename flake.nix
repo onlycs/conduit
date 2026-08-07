@@ -42,17 +42,28 @@
         android_home = "${sdk}/libexec/android-sdk";
         ndk_root = "${android_home}/ndk-bundle";
 
-        libraries = with pkgs; [ gcc.cc.lib ];
+        libraries = with pkgs; [
+          gcc.cc.lib
+          pkg-config
+        ];
+
         packages = with pkgs; [
           sdk
+          temurin-bin
+          gradle
+
           rustToolchain
-          pkg-config
           sccache
           mold
           clang
+          protobuf
+          protoc-gen-rust
+          sqlx-cli
+
+          postgresql
+
           nil
           nixd
-          temurin-bin
         ];
       in
       {
@@ -64,6 +75,45 @@
 
           ANDROID_HOME = "${android_home}";
           ANDROID_NDK_ROOT = "${ndk_root}";
+
+          PGDATA = ".postgres";
+          PGHOST = "localhost";
+          PGPORT = "5432";
+          PGUSER = "angad";
+          PGDATABASE = "conduit";
+
+          CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER = "${ndk_root}/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android35-clang";
+
+          shellHook = ''
+            if [ ! -d "$PGDATA" ]; then
+                echo "postgres: Initializing database cluster at $PGDATA"
+                initdb --locale=en_US.UTF-8
+            fi
+
+            mkdir -p "$PGDATA/run"
+
+            if ! pg_isready -q -h $PGHOST -p $PGPORT; then
+                echo "postgres: Starting PostgreSQL server..."
+                pg_ctl -D "$PWD/$PGDATA" -o "-p $PGPORT -k $PWD/$PGDATA/run" -w start
+            fi
+
+            echo "postgres: Creating user '$PGUSER' if it does not exist..."
+            psql -U $USER -v ON_ERROR_STOP=1 postgres <<-EOSQL > /dev/null
+                DO \$\$
+                BEGIN
+                IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '$PGUSER') THEN
+                    CREATE USER $PGUSER WITH PASSWORD '$PGUSER' SUPERUSER;
+                END IF;
+                END \$\$;
+            EOSQL
+
+            echo "postgres: Creating database '$PGDATABASE' if it does not exist..."
+            psql -U $USER -v ON_ERROR_STOP=1 postgres <<-EOSQL > /dev/null
+                SELECT 'CREATE DATABASE $PGDATABASE OWNER $PGUSER;'
+                WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = '$PGDATABASE');
+                \gexec
+            EOSQL
+          '';
         };
       }
     );

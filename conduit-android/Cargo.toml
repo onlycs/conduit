@@ -1,31 +1,17 @@
+cargo-features = ["per-package-target"]
+
 [package]
 name = "conduit-android"
 version = "0.1.0"
 edition = "2024"
+forced-target = "aarch64-linux-android"
 
 [lib]
 crate-type = ["cdylib"]
 
 [dependencies]
-eframe = { version = "0.33.0", features = ["android-native-activity", "default_fonts", "glow"], default-features = false }
-egui = "0.33.0"
-thiserror = { git = "https://github.com/onlycs/thiserror", version = "2.0.11" }
+jni = { version = "0.22.4", default-features = false }
+libconduit = { path = "../libconduit" }
+snafu = "0.9.0"
+tokio = { version = "1.51.0", features = ["rt", "rt-multi-thread", "fs"] }
 tracing = "0.1.41"
-winit = { version = "0.30.12", features = ["android-native-activity"], default-features = false }
-
-[package.metadata.android]
-package = "page.angad.conduit"
-build_targets = ["aarch64-linux-android"]
-apk_name = "conduit"
-
-[package.metadata.android.sdk]
-min_sdk_version = 23
-target_sdk_version = 35
-
-[[package.metadata.android.uses_permission]]
-name = "android.permission.INTERNET"
-
-[package.metadata.android.application]
-label = "Conduit"
-orientation = "portrait"
-theme = "@android:style/Theme.DeviceDefault"
